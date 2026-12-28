@@ -1,6 +1,6 @@
 name = "Infractions"
 version = "1.0.1"
-author = "Daimnik"
+author = "CluckinDev"
 description = "Get pulled over for speeding and other minor offences: pay the fine or become wanted."
 library = "libinfractions.so"
 requires = ["vise"]
