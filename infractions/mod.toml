@@ -1,0 +1,8 @@
+name = "Infractions"
+version = "1.0.1"
+author = "Daimnik"
+description = "Get pulled over for speeding and other minor offences: pay the fine or become wanted."
+library = "libinfractions.so"
+requires = ["vise"]
+enabled = true
+abi = "1.0"
