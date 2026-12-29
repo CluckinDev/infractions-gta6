@@ -484,21 +484,101 @@ local function signaler(quoi: string, detail: string?)
     end
 end
 
--- Passants qui vous voient uriner : la réaction du jeu (regard, dégoût, insulte…) envers vous.
+-- Passants qui vous voient uriner. La scène est annoncée au jeu comme un événement « choquant » dont vous êtes l'auteur
+-- (la même paire que Pickpocket et la glissade, relevée quand on bouscule quelqu'un) ; ceux qui voient la reçoivent
+-- directement, et c'est le jeu qui choisit : insulte, dégoût, fuite, coup de poing… selon la personne.
 local RAYON_PASSANTS = 20.0 -- m
-local MAX_PASSANTS = 6
-local function reagir_passants(ped: string)
+local MAX_PASSANTS = 6 -- par seconde
+local PEE_ECHO = 5.0 -- s : le jeu réentend la scène tant qu'elle dure
+local PEE_MAX = 60.0 -- s
+local CHOQUANT = {
+    "800000002F1A6F6A1A1714581173266B98000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000C841000080BF00000000000080BF000080BF000080BF000080BF000080BF00003443FFFFFFFFFFFFFFFF00000100000000000000000000000000000080BF000000000000000000000000",
+    "B90000002F1A6F6A1A1714581173266B98000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000803F000080BF00000000000080BF000080BF000080BF000080BF000080BF00003443FFFFFFFFFFFFFFFF00000100000000000000000000000000000080BF000000000000000000000000",
+}
+local pee: { t: number, prochain: number, echo: number, id: number?, vus: { [string]: boolean }, n: number }? = nil
+
+local function choquer(ped: string): number?
+    local premier: number? = nil
+    for _, hex in CHOQUANT do
+        local b = buffer.create(0xA0)
+        for i = 0, 0x9F do
+            buffer.writeu8(b, i, tonumber(string.sub(hex, i * 2 + 1, i * 2 + 2), 16) :: number)
+        end
+        buffer.writestring(b, 4, ped, 16) -- l'auteur, c'est vous
+        local ok, id = appel("EVENT::_CREATE_SHOCKING_EVENT", "buf->i32", b)
+        if premier == nil and ok and type(id) == "number" and id > 0 then
+            premier = id
+        end
+    end
+    return premier
+end
+
+local function passant(p: string, ped: string): boolean
+    if p == ped or est_policier(p) or en_voiture(p) or distance(ped, p) > RAYON_PASSANTS then
+        return false
+    end
+    local _, humain = appel("PED::IS_PED_HUMAN", "h->b", p)
+    local _, a_joueur = appel("PED::IS_PED_A_PLAYER", "h->b", p)
+    local _, mort = appel("ENTITY::IS_ENTITY_DEAD", "h->b", p)
+    if humain ~= true or a_joueur == true or mort == true then
+        return false
+    end
+    -- Lucia ou Jason à vos côtés, un garde du corps : ils restent avec vous.
+    local _, lien = appel("PED::GET_RELATIONSHIP_BETWEEN_PEDS", "h,h->i32", p, ped)
+    if type(lien) == "number" and lien >= 0 and lien <= 1 then -- 0 compagnon, 1 respect
+        return false
+    end
+    return (voit(p, ped))
+end
+
+local function suivre_pee(ped: string, dt: number)
+    local s = pee
+    if s == nil then
+        return
+    end
+    s.t += dt
+    local fini = s.t > PEE_MAX
+    if s.t > 2 and vise.exports.has("animations.pose") then
+        local ok, nom = pcall(vise.exports.call, "animations.pose")
+        fini = fini or ok and nom ~= "Pee"
+    elseif s.t > 12 then
+        fini = true
+    end
+    if fini then
+        log(string.format("pee : fini, %d passant(s) ont réagi", s.n))
+        pee = nil
+        return
+    end
+    if s.t < s.prochain then
+        return
+    end
+    s.prochain = s.t + 1.0
+    if s.t >= s.echo then
+        s.echo = s.t + PEE_ECHO
+        s.id = choquer(ped)
+        if s.id == nil then
+            log("pee : événement refusé par le jeu")
+        end
+    end
+    local id = s.id
+    if id == nil then
+        return
+    end
     local n = 0
     for _, p in autour("PED::GET_PED_NEARBY_PEDS", "h,buf,i32->", ped, -1) do
         if n >= MAX_PASSANTS then
             break
         end
-        if not est_policier(p) and not en_voiture(p) and distance(ped, p) <= RAYON_PASSANTS and voit(p, ped) then
-            appel("PED::_REACT_TO_PED", "h,h,b,b->", p, ped, true, true)
+        if not s.vus[p] and passant(p, ped) then
+            s.vus[p] = true
+            appel("TASK::TASK_SHOCKING_EVENT_REACT", "h,i32,b->", p, id, false)
             n += 1
         end
     end
-    log(string.format("pee : %d passant(s) réagissent", n))
+    if n > 0 then
+        s.n += n
+        log(string.format("pee : %d passant(s) choqué(s)", n))
+    end
 end
 
 -- Point d'entrée pour les autres mods : vise.exports.call("police.infraction", "pee").
@@ -524,10 +604,7 @@ end)
 
 vise.exports.provide("police.infraction", function(quoi: string, detail: string?)
     if quoi == "pee" then
-        local ped = joueur()
-        if ped ~= nil then
-            reagir_passants(ped)
-        end
+        pee = { t = 0, prochain = 1.0, echo = 0, id = nil, vus = {}, n = 0 } -- le temps que l'animation commence
     end
     signaler(quoi, detail)
 end)
@@ -581,6 +658,8 @@ vise.on_tick(function(dt: number)
     if ped == nil then
         return
     end
+
+    suivre_pee(ped, dt)
 
     -- Limitation de la route (chaque seconde), en voiture seulement.
     local voiture = if en_voiture(ped) then vehicule(ped) else nil

@@ -1,5 +1,5 @@
 name = "Infractions"
-version = "1.0.1"
+version = "1.0.2"
 author = "CluckinDev"
 description = "Get pulled over for speeding and other minor offences: pay the fine or become wanted."
 library = "libinfractions.so"

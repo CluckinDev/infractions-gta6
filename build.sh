@@ -8,10 +8,10 @@ mkdir -p dist/pengvin
 cp -r infractions dist/pengvin/
 cp README.md LICENSE dist/pengvin/infractions/
 if [ -d licenses ]; then cp -r licenses dist/pengvin/infractions/; fi
-(cd dist/pengvin && zip -qrX ../infractions-1.0.1-pengvin.zip infractions)
+(cd dist/pengvin && zip -qrX ../infractions-1.0.2-pengvin.zip infractions)
 mkdir -p dist/vise/scripts/infractions
 cp -r infractions/scripts/. dist/vise/scripts/
 cp README.md LICENSE dist/vise/scripts/infractions/
 if [ -d licenses ]; then cp -r licenses dist/vise/scripts/infractions/; fi
-(cd dist/vise && zip -qrX ../infractions-1.0.1-vise-scripts.zip scripts)
+(cd dist/vise && zip -qrX ../infractions-1.0.2-vise-scripts.zip scripts)
 rm -rf dist/pengvin dist/vise

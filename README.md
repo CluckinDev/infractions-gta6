@@ -31,7 +31,7 @@ Between innocent and hunted, there is now a ticket. Break a minor law in front o
 
 ### Linux (PengVIn)
 
-1. Download `infractions-1.0.1-pengvin.zip` from the **Releases** page.
+1. Download `infractions-1.0.2-pengvin.zip` from the **Releases** page.
 2. Extract the `infractions` folder into PengVIn's `mods` folder, usually `~/.local/share/PengVIn/mods`.
 3. Turn on VISE and Infractions in PengVIn, then restart the game.
 
@@ -39,7 +39,7 @@ Between innocent and hunted, there is now a ticket. Break a minor law in front o
 
 **Experimental: not tested yet.** The mod is made of VISE scripts only, and VISE runs on Windows, so it should work.
 
-1. Download `infractions-1.0.1-vise-scripts.zip` from the **Releases** page.
+1. Download `infractions-1.0.2-vise-scripts.zip` from the **Releases** page.
 2. Extract it into the folder that already holds VISE's `scripts` folder, and let the folders merge.
 
 If you try it, please open an issue to say how it went.
