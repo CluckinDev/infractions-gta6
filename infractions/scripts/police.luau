@@ -612,10 +612,12 @@ end)
 local function proposer_amende(s: Scene)
     local inf = INFRACTIONS[s.infraction]
     local _, solde = appel("VISE::_ADD_CASH", "u32,i64->i64", PORTEFEUILLE, 0)
-    -- -1 = solde illisible (déjà vu sur ce profil) : on laisse payer quand même.
-    local peut = type(solde) ~= "number" or solde < 0 or solde >= inf.amende
+    local _, banque = appel("VISE::_ADD_CASH", "u32,i64->i64", BANQUE, 0)
+    -- Pas assez en liquide : BuckMe. -1 = solde illisible (déjà vu sur ce profil) : on laisse payer quand même.
+    local liquide = type(solde) == "number" and solde >= inf.amende
+    local peut = liquide or type(banque) ~= "number" or banque < 0 or banque >= inf.amende
     local ouverte, refus = ListMenu.open({
-        { text = Textes.ligne(string.format("Pay the fine ($%d)", inf.amende)), enabled = peut },
+        { text = Textes.ligne(string.format(if liquide then "Pay the fine ($%d)" else "Pay the fine with BuckMe ($%d)", inf.amende)), enabled = peut },
         Textes.ligne("Refuse"),
     })
     if not ouverte then
@@ -626,18 +628,21 @@ local function proposer_amende(s: Scene)
     end
     s.etat, s.chrono = "choix", 0
     if not peut then
-        pcall(vise.gameui.notice, "tip", string.format("Not enough cash to pay the fine ($%d).", inf.amende), "", nil, DUREE_AFFICHAGE)
+        pcall(vise.gameui.notice, "tip", string.format("Not enough money to pay the fine ($%d).", inf.amende), "", nil, DUREE_AFFICHAGE)
     end
-    log(string.format("amende proposée : $%d pour %s (portefeuille $%s)", inf.amende, inf.nom, tostring(solde)))
+    log(string.format("amende proposée : $%d pour %s (portefeuille $%s, BuckMe $%s)", inf.amende, inf.nom, tostring(solde), tostring(banque)))
 end
 
 local function payer(s: Scene)
     local inf = INFRACTIONS[s.infraction]
-    local ok, solde = appel("VISE::_ADD_CASH", "u32,i64->i64", PORTEFEUILLE, -inf.amende)
-    local d_ou = "portefeuille"
+    local _, avant = appel("VISE::_ADD_CASH", "u32,i64->i64", PORTEFEUILLE, 0)
+    local ok, solde, d_ou = false, nil :: any, "portefeuille"
+    if type(avant) == "number" and avant >= inf.amende then
+        ok, solde = appel("VISE::_ADD_CASH", "u32,i64->i64", PORTEFEUILLE, -inf.amende)
+    end
     if not ok or type(solde) ~= "number" or solde < 0 then
         ok, solde = appel("VISE::_ADD_CASH", "u32,i64->i64", BANQUE, -inf.amende)
-        d_ou = "banque"
+        d_ou = "BuckMe"
     end
     log(string.format("amende payée (%s) : %s, reste $%s", d_ou, tostring(ok), tostring(solde)))
 end

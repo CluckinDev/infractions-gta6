@@ -21,9 +21,13 @@ Between innocent and hunted, there is now a ticket. Break a minor law in front o
 - **Pay the fine** and you are free to go. **Refuse** and you get one star.
 - With [Lost Weapons](https://github.com/CluckinDev/lost-weapons-gta6), the officer may search your trunk first.
 
+## New in 1.0.3
+
+- Not enough cash on you? The fine can now be paid with BuckMe.
+
 ## Requirements
 
-- GTA VI **1.0.2.1**. Other versions are not supported.
+- GTA VI **1.0.3.1**. Other versions are not supported.
 - [VISE](https://github.com/letilav0/VISE). Developed with a lightly modified 0.9.5, and not tested yet with the standard version.
 - Linux with **PengVIn**. For Windows, see below.
 
@@ -31,7 +35,7 @@ Between innocent and hunted, there is now a ticket. Break a minor law in front o
 
 ### Linux (PengVIn)
 
-1. Download `infractions-1.0.2-pengvin.zip` from the **Releases** page.
+1. Download `infractions-1.0.3-pengvin.zip` from the **Releases** page.
 2. Extract the `infractions` folder into PengVIn's `mods` folder, usually `~/.local/share/PengVIn/mods`.
 3. Turn on VISE and Infractions in PengVIn, then restart the game.
 
@@ -39,7 +43,7 @@ Between innocent and hunted, there is now a ticket. Break a minor law in front o
 
 **Experimental: not tested yet.** The mod is made of VISE scripts only, and VISE runs on Windows, so it should work.
 
-1. Download `infractions-1.0.2-vise-scripts.zip` from the **Releases** page.
+1. Download `infractions-1.0.3-vise-scripts.zip` from the **Releases** page.
 2. Extract it into the folder that already holds VISE's `scripts` folder, and let the folders merge.
 
 If you try it, please open an issue to say how it went.
